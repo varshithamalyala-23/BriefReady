@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { AREAS, briefText, checklist, questions, sentenceWith, unlinked, vagueWords, type Point } from '@/lib/brief';
+import { AREAS, briefText, checklist, questionText, sentenceWith, unlinked, vagueWords, type Point } from '@/lib/brief';
 
 const EMPTY = { request: '', points: [] as Point[], conflicts: [] as string[], replies: [] as string[], fallback: false };
 const SAMPLE = 'Hi, we need a simple website for our bakery before Diwali. It should show our menu and take orders. I’ll send photos.';
@@ -62,14 +62,13 @@ export default function Home() {
     const i = quote ? plain(source).indexOf(plain(quote)) : -1;
     return i < 0 ? source : <>{source.slice(0, i)}<mark>{source.slice(i, i + quote.length)}</mark>{source.slice(i + quote.length)}</>;
   }
-  const qs = questions(s.points);
   const has = s.points.length > 0;
   const loose = has && !s.fallback ? unlinked(source, s.points) : [];
   const vague = vagueWords(source);
   const outputs: Record<string, [string, string]> = {
     Brief: ['Project brief', briefText(s.points)],
     Checklist: ['Deliverables checklist', checklist(s.points)],
-    Questions: ['Questions for the client', qs.map((q, i) => `${i + 1}. ${q}`).join('\n')],
+    Questions: ['Questions for the client', questionText(s.points)],
   };
   const logo = (cls: string) => <span aria-hidden="true" className={`grid place-items-center bg-gradient-to-br from-[#4f6ef7] via-[#6d5ef7] to-[#1e1e21] italic text-white shadow-lg shadow-[#4f6ef7]/40 ${cls}`} style={{ fontFamily: '"Playfair Display", serif' }}>B</span>;
 
@@ -175,7 +174,7 @@ export default function Home() {
                   </div>
                   <textarea aria-label="Requirement" rows={2} value={p.text} onChange={e => change(p.id, { text: e.target.value, by: p.by ?? 'edited', ...(p.by !== 'added' && p.status === 'Confirmed' ? { status: 'Unclear' as const } : {}) })} />
                   {p.quote && <button className="mt-3 !rounded-xl text-left text-sm" onClick={() => setQuote(p.quote)}>Client wrote: “{sentenceWith(source, p.quote)}”</button>}
-                  {p.status !== 'Confirmed' && <input aria-label="Question for client" className="mt-3" value={p.question} onChange={e => change(p.id, { question: e.target.value })} />}
+                  {p.status !== 'Confirmed' && p.by !== 'added' && <input aria-label="Question for client" className="mt-3" value={p.question} onChange={e => change(p.id, { question: e.target.value })} />}
                 </article>
               ))}
               <button onClick={() => { setFilter('All'); add(); }}>+ Add a point</button>

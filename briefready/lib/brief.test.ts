@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { verify, fallback, unlinked, checklist, type Point } from './brief';
+import { verify, fallback, unlinked, checklist, relevant, fillGaps, questionText, type Point } from './brief';
 
 const p = (quote: string, status: Point['status'] = 'Confirmed'): Point => ({ area: 'Features', text: 'x', status, quote, question: 'q', priority: 1, closes: [] });
 
@@ -15,4 +15,14 @@ describe('trust rules', () => {
   it('does not confirm "later"', () => expect(verify([p('a logo')], 'Add a logo later.')[0].status).toBe('Unclear'));
   it('rejects a fragment as evidence', () => expect(verify([p('a')], 'We want a site.')[0].status).toBe('Missing'));
   it('always gives a downgraded point a question', () => expect(verify([{ ...p('invented'), question: '' }], 'Take orders.')[0].question).not.toBe(''));
+});
+
+it('confirms a clear one-word quote', () => expect(verify([p('photos')], 'I will send photos.')[0].status).toBe('Confirmed'));
+
+describe('useful questions', () => {
+  const site = 'We need a shop website with a product list. Maybe Cash on Delivery.';
+  const out = relevant(fillGaps(verify([p('product list'), { ...p('Cash on Delivery'), question: 'Do you want Cash on Delivery?' }], site)), site);
+  it('skips maintenance and completion topics', () => expect(out.some(x => ['Responsibilities', 'Definition of done'].includes(x.area))).toBe(false));
+  it('keeps an undecided choice as essential', () => expect(questionText(out)).toMatch(/^Essential\n1\. Do you want Cash on Delivery/));
+  it('marks design as optional', () => expect(out.find(x => x.area === 'Design')?.priority).toBe(3));
 });
